@@ -317,6 +317,59 @@
   border-style: dashed;
 }
 
+/* Local Ollama JD parser bar above the new-opportunity form. */
+.jd-parse {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.jd-parse textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  background: var(--summary-bg);
+  color: var(--page-fg);
+  font: inherit;
+  font-size: 0.85rem;
+  resize: vertical;
+}
+
+.jd-parse__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.jd-parse__model,
+.jd-parse__status,
+.jd-parse__notice {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: 0.75rem;
+}
+
+.jd-parse__error {
+  margin: 0;
+  color: var(--danger-fg);
+  font-size: 0.75rem;
+}
+
+.htmx-indicator {
+  display: none;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  display: inline;
+}
+
 /* The control that removes a note. It leads the entry, so it has to read as a
    thing to press rather than as punctuation: a box with an edge and a shadow,
    which lifts when it is pressed. */

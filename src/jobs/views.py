@@ -15,6 +15,7 @@ the same GET without htmx returns a whole page rather than a bare partial.
 
 from typing import Any
 
+from django.conf import settings
 from django.db import models
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,7 +23,15 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_htmx.middleware import HtmxDetails
 
-from jobs.forms import LeadForm, NoteForm, OpportunityForm, StepForm
+from jobs.forms import (
+    JDParseForm,
+    LeadForm,
+    NewOpportunityForm,
+    NoteForm,
+    OpportunityForm,
+    StepForm,
+)
+from jobs.llm import JDParseError, parse_job_description
 from jobs.models import Company, Contact, Lead, Note, Opportunity, Sector, Source, Step
 
 # Every mutation response carries these two out of band: the header counts,
@@ -231,19 +240,87 @@ def archive_board(request: HtmxHttpRequest) -> HttpResponse:
 # --- Opportunities ---------------------------------------------------------
 
 
+def _new_opportunity_row(
+    request: HtmxHttpRequest,
+    *,
+    form: NewOpportunityForm | None = None,
+    raw_jd: str = "",
+    parse_error: str = "",
+    parse_notice: str = "",
+) -> HttpResponse:
+    """Render the new-opportunity row with optional JD parser state."""
+    return _blank(
+        request,
+        "jobs/_new_opportunity_row.html",
+        form=form or NewOpportunityForm(),
+        raw_jd=raw_jd,
+        ollama_model=settings.OLLAMA_MODEL,
+        parse_error=parse_error,
+        parse_notice=parse_notice,
+    )
+
+
 @require_GET
 def opportunity_new(request: HtmxHttpRequest) -> HttpResponse:
     """The empty opportunity form."""
-    return _blank(request, "jobs/_new_opportunity_row.html", form=OpportunityForm())
+    return _new_opportunity_row(request)
+
+
+@require_POST
+def opportunity_parse_jd(request: HtmxHttpRequest) -> HttpResponse:
+    """Parse a pasted JD with local Ollama and return a pre-filled create row."""
+    raw_jd = request.POST.get("job_description", "")
+    parse_form = JDParseForm(data=request.POST)
+    if not parse_form.is_valid():
+        error = " ".join(str(item) for item in parse_form.errors.get("job_description", []))
+        return _new_opportunity_row(request, raw_jd=raw_jd, parse_error=error)
+
+    jd_text = parse_form.cleaned_data["job_description"]
+    try:
+        parsed = parse_job_description(
+            jd_text,
+            base_url=settings.OLLAMA_BASE_URL,
+            model=settings.OLLAMA_MODEL,
+            timeout=settings.OLLAMA_TIMEOUT,
+        )
+    except JDParseError as exc:
+        return _new_opportunity_row(
+            request,
+            form=NewOpportunityForm(initial={"job_description": jd_text}),
+            raw_jd=jd_text,
+            parse_error=str(exc),
+        )
+
+    initial: dict[str, str] = {"job_description": jd_text}
+    if parsed.company:
+        initial["company"] = parsed.company
+    if parsed.title:
+        initial["title"] = parsed.title
+    if parsed.location:
+        initial["company_head_office"] = parsed.location
+    if parsed.sector:
+        initial["company_sector"] = parsed.sector
+    note_text = parsed.as_note_text()
+    if note_text:
+        initial["initial_note"] = note_text
+
+    return _new_opportunity_row(
+        request,
+        form=NewOpportunityForm(initial=initial),
+        raw_jd=jd_text,
+        parse_notice=f"Filled from {settings.OLLAMA_MODEL} — review before saving.",
+    )
 
 
 @require_POST
 def opportunity_create(request: HtmxHttpRequest) -> HttpResponse:
     """Create an opportunity and, with it, its first step."""
     order_before = _order_of_the_board()
-    form = OpportunityForm(data=request.POST)
+    form = NewOpportunityForm(data=request.POST)
     if not form.is_valid():
-        return _blank(request, "jobs/_new_opportunity_row.html", form=form)
+        return _new_opportunity_row(
+            request, form=form, raw_jd=request.POST.get("job_description", "")
+        )
 
     opportunity = form.save()
     opportunity.add_first_step()

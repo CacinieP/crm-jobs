@@ -203,3 +203,11 @@ if DEBUG:
             "BACKEND": "django.core.mail.backends.console.EmailBackend",
         },
     }
+
+
+# Local LLM (Ollama)
+# Used only when the user explicitly clicks "Parse with Ollama" on a new
+# opportunity. Override via environment to point at another host or model.
+OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip().rstrip("/")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "minicpm5-2b:latest").strip()
+OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "60"))

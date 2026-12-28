@@ -28,6 +28,7 @@ urlpatterns = [
     # Creating — the three routes the drawer is still for
     path("new/cancel", views.new_cancel, name="new-cancel"),
     path("opportunities/new", views.opportunity_new, name="opportunity-new"),
+    path("opportunities/parse-jd", views.opportunity_parse_jd, name="opportunity-parse-jd"),
     path("opportunities/", views.opportunity_create, name="opportunity-create"),
     path("opportunities/<int:pk>/notes/new", views.note_new, name="note-new"),
     path("opportunities/<int:pk>/notes/", views.note_create, name="note-create"),

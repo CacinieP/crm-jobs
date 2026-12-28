@@ -318,6 +318,49 @@ class OpportunityForm(FieldScoped):
         return opportunity
 
 
+class NewOpportunityForm(OpportunityForm):
+    """Create form for an opportunity, adding an optional initial note.
+
+    Used on the new-opportunity row so JD parsing can carry extracted salary and
+    key takeaways into a first `Note` without changing `OpportunityForm` or the
+    in-place edit contract.
+    """
+
+    initial_note = forms.CharField(
+        required=False,
+        label="Note",
+        widget=box(3, "Salary, key takeaways, or notes", "Initial note"),
+    )
+
+    def save(self, commit: bool = True) -> Opportunity:
+        """Save the opportunity and, when non-empty, its initial note."""
+        opportunity = super().save(commit=commit)
+        note_body = self.cleaned_data.get("initial_note", "").strip()
+        if commit and note_body:
+            Note.objects.using(self.using).create(opportunity=opportunity, body=note_body)
+        return opportunity
+
+
+class JDParseForm(forms.Form):
+    """Raw job description submitted to the local Ollama parser."""
+
+    job_description = forms.CharField(
+        required=True,
+        error_messages={"required": "Paste a job description first."},
+        widget=box(
+            4, "Paste raw JD text to auto-fill with local Ollama", "Job description to parse"
+        ),
+    )
+
+    def clean_job_description(self) -> str:
+        """Reject whitespace-only submissions before calling the local model."""
+        value = self.cleaned_data["job_description"].strip()
+        if not value:
+            message = "Paste a job description first."
+            raise forms.ValidationError(message)
+        return value
+
+
 class StepForm(FieldScoped):
     """Something that happened on an opportunity, in one state.
 

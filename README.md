@@ -113,6 +113,11 @@ environment:
 | `DJANGO_HSTS_SECONDS` | `31536000` (one year) | ignored while `DJANGO_DEBUG` is on |
 | `DJANGO_DB_PATH` | `./db.sqlite3` | `make demo` sets it to `./demo.sqlite3` |
 | `DJANGO_DEMO_DB_PATH` | `./demo.sqlite3` | what `--demo` reads or writes |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | local Ollama server used to parse pasted JDs |
+| `OLLAMA_MODEL` | `minicpm5-2b:latest` | Ollama model name for JD extraction |
+| `OLLAMA_TIMEOUT` | `60` | request timeout in seconds for JD parsing |
+
+On the **New opportunity** row, paste a raw job description and click **Parse with Ollama** to auto-fill the company, title, location, sector, job description, and an optional initial note containing extracted salary and summary points. Nothing is saved until you review the fields and click **Save**.
 
 `DJANGO_SECRET_KEY` is required as soon as `DJANGO_DEBUG=false`: the process
 refuses to start without it, so the marked-insecure development key in this

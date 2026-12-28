@@ -5,11 +5,36 @@
 {# field into. #}
 <section class="opportunity opportunity--new" id="opportunity-new">
   <article class="card card--summary">
+    {# Sibling form because HTML forbids nesting forms. Submits raw JD text to #}
+    {# the local Ollama model and swaps this row with pre-filled inputs. #}
+    <form class="jd-parse" action="/opportunities/parse-jd" method="post"
+          hx-post="/opportunities/parse-jd" hx-target="#opportunity-new" hx-swap="outerHTML"
+          hx-indicator=".jd-parse__status">
+      {% csrf_token %}
+      <textarea name="job_description" rows="4"
+                placeholder="Paste raw JD text to auto-fill with local Ollama"
+                aria-label="Job description to parse">{{ raw_jd }}</textarea>
+      <div class="jd-parse__actions">
+        <button class="button button--small" type="submit">Parse with Ollama</button>
+        <span class="jd-parse__model">{{ ollama_model }}</span>
+        <span class="jd-parse__status htmx-indicator" role="status">Parsing…</span>
+      </div>
+      {% if parse_error %}
+        <p class="jd-parse__error" role="alert">{{ parse_error }}</p>
+      {% elif parse_notice %}
+        <p class="jd-parse__notice" role="status">{{ parse_notice }}</p>
+      {% endif %}
+    </form>
+
     <form class="card__edit" action="/opportunities/" method="post" data-editing
           data-cancel="/new/cancel"
           hx-post="/opportunities/" hx-target="#opportunity-new" hx-swap="outerHTML">
       {% csrf_token %}
       {% include "jobs/_opportunity_fields.html" %}
+      <dl class="card__facts">
+        <dt>{{ form.initial_note.label }}</dt>
+        <dd>{{ form.initial_note }}{{ form.initial_note.errors }}</dd>
+      </dl>
 
       <footer class="card__controls">
         <button class="control" type="submit">Save</button>
